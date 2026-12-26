@@ -1,0 +1,5 @@
+channel_id,channel_name,channel_type,commission_pct
+CH1,Dine-in,In-store,0
+CH2,Takeaway,In-store,0
+CH3,Chowdeck,Delivery partner,18%
+CH4,Item 7 App,Own channel,5

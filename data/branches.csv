@@ -1,0 +1,14 @@
+branch_id,branch_name,state,area,opened_date,chowdeck_enabled,seats
+B01,Ikeja,LAGOS,Ikeja,2023-03-10,Yes,90
+B02,Lekki,Lagos State,Lekki Phase 1,21/08/2023,yes,110
+B03,Victoria Island,Lagos,Victoria Island,"Nov 02, 2023",yes,80
+B04,Yaba,LAGOS,Yaba,2024-02-14,Yes,70
+B05,Surulere,LAGOS,Surulere,30/05/2024,Y,75
+B06,Ajah,LAGOS,Ajah,"Sep 12, 2024",Y,65
+B07,Gbagada,Lagos,Gbagada,2026-04-01,Yes,60
+B08,Abeokuta,Ogun,Abeokuta,05/10/2024,No,85
+B09,Ibadan,Oyo State,Ibadan,"Jan 18, 2025",Y,95
+B10,Port Harcourt,Rivers,Port Harcourt,2025-03-27,yes,100
+B11,Abuja,Abuja FCT,Wuse 2,09/06/2025,yes,120
+B12,Benin City,Edo State,Benin City,"Sep 15, 2025",N,70
+B04,Yaba,LAGOS,Yaba,2024-02-14,Yes,72

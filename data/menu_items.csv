@@ -1,0 +1,30 @@
+item_id,item_name,category,price_ngn,unit_cost_ngn,is_active
+M01,Jollof Rice & Chicken,Rice & Mains,"₦4,800",1824.0,Yes
+M02,Fried Rice & Turkey,rice and mains,5500,2200.0,Yes
+M03,Asun Rice ,Rice & Mains,5200,2184.0,Yes
+M04,Ofada Rice & Stew,rice and mains,4500,2025.0,Yes
+M05,Pounded Yam & Egusi,Rice & Mains,5800,2552.0,Yes
+M06,Amala & Ewedu,Rice & Mains,"₦4,200",1722.0,Yes
+M07,Suya Wrap,Grills & Wraps,3200,1376.0,Yes
+M08,Chicken Shawarma ,Grills & Wraps,3800,1748.0,Yes
+M09,Beef Shawarma,Grills & Wraps,4200,,Yes
+M10,Peppered Gizzard,Grills & Wraps,3000,1110.0,Yes
+M11,Grilled Fish & Chips,Grills & Wraps,7500,3900.0,Yes
+M12,Chicken Burger,Burgers,"₦4,500",1980.0,Yes
+M13,Double Beef Burger,Burgers,6200,3100.0,Yes
+M14,Meat Pie ,Bakes & Snacks,1200,396.0,Yes
+M15,Sausage Roll,Bakes & Snacks,1000,320.0,Yes
+M16,Puff Puff (6),Bakes & Snacks,1000,220.0,Yes
+M17,Moi Moi,Bakes & Snacks,"₦1,500",450.0,Yes
+M18,Plantain Side,Bakes & Snacks,1200,,Yes
+M19,Coleslaw,Bakes & Snacks,800,200.0,Yes
+M20,Chapman,drinks,1800,360.0,Yes
+M21,Zobo,Drinks,1200,216.0,Yes
+M22,Soft Drink,Drinks,₦700,175.0,Yes
+M23,Bottled Water,drinks,400,120.0,Yes
+M24,Fruit Parfait,Desserts,2500,875.0,Yes
+M25,Ice Cream Cup,Desserts,1800,684.0,Yes
+M26,Family Combo Box,Combos & Trays,18500,11470.0,Yes
+M27,Party Jollof Tray,Combos & Trays,"₦25,000",14499.0,Yes
+M28,Pepper Soup (Catfish),Rice & Mains,6500,3055.0,Yes
+M12,Chicken Burger,Burgers,4700,1980.0,Yes
