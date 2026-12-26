@@ -7,8 +7,8 @@ An independent Power BI portfolio project analysing sales, costs, commissions an
 Which branches, channels and menu items make money, and where is the business losing it?
 
 ## Dashboard
-![Overview](dashboard.png)
-![Insights](Insights&recommendations.png)
+![Overview](dashboard.PNG)
+![Insights](Insights&recommendation.PNG)
 
 ## Data (5 tables)
 orders, order_lines, branches, menu_items, channels
