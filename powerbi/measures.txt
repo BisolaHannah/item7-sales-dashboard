@@ -1,0 +1,31 @@
+// Revenue = sum of quantity x price for completed orders
+ Revenue = 
+CALCULATE(
+    SUMX(order_lines, order_lines[quantity] * order_lines[unit_price_ngn]),
+    orders[order_status] = "Completed"
+)
+
+//Margin = contribution divided by revenue from known orders
+Margin (known cost) = DIVIDE([Contribution Profit (known cost)], [Revenue (known cost)])
+
+// Total orders = distinct count of completed order id
+Orders = CALCULATE(DISTINCTCOUNT(orders[order_id]), orders[order_status] = "Completed")
+ 
+//Contribution profit = Revenue -cost -commission
+Contribution Profit (known cost) = [Revenue (known cost)] - [Cost (known cost)] - [Commission (known cost)]
+
+//Cost = quantity x unit cost for completed orders
+Cost (known cost) = 
+CALCULATE(
+    SUMX(order_lines, order_lines[quantity] * RELATED(menu_items[unit_cost_ngn])),
+    orders[order_status] = "Completed",
+    menu_items[unit_cost_ngn] <> BLANK()
+)
+
+// Commission = quantity x unit price from order_lines
+Commission (known cost) = 
+CALCULATE(
+    SUMX(order_lines, order_lines[quantity] * order_lines[unit_price_ngn] * RELATED(channels[commission_pct])),
+    orders[order_status] = "Completed",
+    menu_items[unit_cost_ngn] <> BLANK()
+

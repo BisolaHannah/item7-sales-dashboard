@@ -1,0 +1,143 @@
+================
+QUERY : orders
+===============
+let
+    Source = Csv.Document(File.Contents("C:\Users\hp\Downloads\orders-item 7.csv"),[Delimiter=",", Columns=14, Encoding=65001, QuoteStyle=QuoteStyle.None]),
+    #"Promoted Headers" = Table.PromoteHeaders(Source, [PromoteAllScalars=true]),
+    #"Changed Type" = Table.TransformColumnTypes(#"Promoted Headers",{{"order_id", type text}, {"order_datetime", type text}, {"branch_id", type text}, {"channel", type text}, {"payment_method", type text}, {"order_status", type text}, {"items_count", Int64.Type}, {"subtotal_ngn", type text}, {"discount_ngn", type text}, {"delivery_fee_ngn", type text}, {"total_ngn", type text}, {"prep_minutes", Int64.Type}, {"delivery_minutes", Int64.Type}, {"customer_rating", Int64.Type}}),
+    #"Removed Duplicates" = Table.Distinct(#"Changed Type", {"order_id"}),
+    #"Trimmed Text" = Table.TransformColumns(#"Removed Duplicates",{{"order_datetime", Text.Trim, type text}}),
+    #"Changed Type with Locale" = Table.TransformColumnTypes(#"Trimmed Text", {{"order_datetime", type datetime}}, "en-GB"),
+    #"Trimmed Text1" = Table.TransformColumns(#"Changed Type with Locale",{{"branch_id", Text.Trim, type text}}),
+    #"Capitalized Each Word" = Table.TransformColumns(#"Trimmed Text1",{{"branch_id", Text.Proper, type text}}),
+    #"Merged Queries" = Table.NestedJoin(#"Capitalized Each Word", {"branch_id"}, branches, {"branch_name"}, "branches", JoinKind.LeftOuter),
+    #"Expanded branches" = Table.ExpandTableColumn(#"Merged Queries", "branches", {"branch_id"}, {"branch_id.1"}),
+    #"Added Custom" = Table.AddColumn(#"Expanded branches", "branch_id_clean", each if [branch_id.1] <> null then [branch_id.1]
+else if [branch_id] = "" then "Unknown"
+else [branch_id]),
+    #"Removed Columns" = Table.RemoveColumns(#"Added Custom",{"branch_id.1", "branch_id"}),
+    #"Renamed Columns" = Table.RenameColumns(#"Removed Columns",{{"branch_id_clean", "branch_id"}}),
+    #"Trimmed Text2" = Table.TransformColumns(#"Renamed Columns",{{"channel", Text.Trim, type text}}),
+    #"Capitalized Each Word1" = Table.TransformColumns(#"Trimmed Text2",{{"channel", Text.Proper, type text}}),
+    #"Replaced Value" = Table.ReplaceValue(#"Capitalized Each Word1","Take Away","Takeaway",Replacer.ReplaceValue,{"channel"}),
+    #"Replaced Value1" = Table.ReplaceValue(#"Replaced Value","Take-Away","Takeaway",Replacer.ReplaceValue,{"channel"}),
+    #"Replaced Value2" = Table.ReplaceValue(#"Replaced Value1","App","Item 7 App",Replacer.ReplaceValue,{"channel"}),
+    #"Replaced Value3" = Table.ReplaceValue(#"Replaced Value2","Chow Deck","Chowdeck",Replacer.ReplaceValue,{"channel"}),
+    #"Replaced Value4" = Table.ReplaceValue(#"Replaced Value3","Dine-In","Dine-in",Replacer.ReplaceValue,{"channel"}),
+    #"Replaced Value5" = Table.ReplaceValue(#"Replaced Value4","Dine In","Dine-in",Replacer.ReplaceValue,{"channel"}),
+    #"Replaced Value6" = Table.ReplaceValue(#"Replaced Value5","Item7 App","Item 7 App",Replacer.ReplaceValue,{"channel"}),
+    #"Trimmed Text3" = Table.TransformColumns(#"Replaced Value6",{{"order_status", Text.Trim, type text}}),
+    #"Capitalized Each Word2" = Table.TransformColumns(#"Trimmed Text3",{{"order_status", Text.Proper, type text}}),
+    #"Replaced Value7" = Table.ReplaceValue(#"Capitalized Each Word2","Refund","Refunded",Replacer.ReplaceValue,{"order_status"}),
+    #"Replaced Value8" = Table.ReplaceValue(#"Replaced Value7","Canceled","Cancelled",Replacer.ReplaceValue,{"order_status"}),
+    #"Replaced Value9" = Table.ReplaceValue(#"Replaced Value8","Complete","Completed",Replacer.ReplaceValue,{"order_status"}),
+    #"Replaced Value10" = Table.ReplaceValue(#"Replaced Value9","N","",Replacer.ReplaceValue,{"subtotal_ngn", "discount_ngn", "delivery_fee_ngn", "total_ngn"}),
+    #"Replaced Value11" = Table.ReplaceValue(#"Replaced Value10","N","",Replacer.ReplaceText,{"subtotal_ngn", "discount_ngn", "delivery_fee_ngn", "total_ngn"}),
+    #"Replaced Value12" = Table.ReplaceValue(#"Replaced Value11","₦","",Replacer.ReplaceText,{"subtotal_ngn", "discount_ngn", "delivery_fee_ngn", "total_ngn"}),
+    #"Replaced Value13" = Table.ReplaceValue(#"Replaced Value12",",","",Replacer.ReplaceText,{"subtotal_ngn", "discount_ngn", "delivery_fee_ngn", "total_ngn"}),
+    #"Changed Type1" = Table.TransformColumnTypes(#"Replaced Value13",{{"subtotal_ngn", type number}, {"discount_ngn", type number}, {"delivery_fee_ngn", type number}, {"total_ngn", type number}}),
+    #"Added Custom1" = Table.AddColumn(#"Changed Type1", "calc_total", each [subtotal_ngn]-[discount_ngn]+[delivery_fee_ngn]),
+    #"Added Custom2" = Table.AddColumn(#"Added Custom1", "difference", each [total_ngn]-[calc_total]),
+    #"Added Custom3" = Table.AddColumn(#"Added Custom2", "subtotal_fixed", each if [subtotal_ngn] = null then [total_ngn] + [discount_ngn] - [delivery_fee_ngn] else [subtotal_ngn]),
+    #"Added Custom4" = Table.AddColumn(#"Added Custom3", "money_ok", each [total_ngn] >= 0 and [discount_ngn] <= [subtotal_fixed] and Number.Abs([total_ngn] - ([subtotal_fixed] - [discount_ngn] + [delivery_fee_ngn])) <= 1),
+    #"Removed Columns1" = Table.RemoveColumns(#"Added Custom4",{"subtotal_ngn"}),
+    #"Renamed Columns1" = Table.RenameColumns(#"Removed Columns1",{{"subtotal_fixed", "subtotal_ng"}}),
+    #"Removed Columns2" = Table.RemoveColumns(#"Renamed Columns1",{"calc_total", "difference"}),
+    #"Added Custom5" = Table.AddColumn(#"Removed Columns2", "delivery_minutes_fixed", each if [delivery_minutes] = null then null else if [delivery_minutes] <= 0 or [delivery_minutes] > 180 then null else [delivery_minutes]),
+    #"Removed Columns3" = Table.RemoveColumns(#"Added Custom5",{"delivery_minutes"}),
+    #"Renamed Columns2" = Table.RenameColumns(#"Removed Columns3",{{"delivery_minutes_fixed", "delivery_minutes"}}),
+    #"Replaced Errors" = Table.ReplaceErrorValues(#"Renamed Columns2", {{"customer_rating", 5}}),
+    #"Added Custom6" = Table.AddColumn(#"Replaced Errors", "customer_rating_fixed", each if [customer_rating] = null then null else if [customer_rating] < 1 or [customer_rating] > 5 then null else [customer_rating]),
+    #"Removed Columns4" = Table.RemoveColumns(#"Added Custom6",{"customer_rating"}),
+    #"Renamed Columns3" = Table.RenameColumns(#"Removed Columns4",{{"customer_rating_fixed", "customer_rating"}}),
+    #"Changed Type2" = Table.TransformColumnTypes(#"Renamed Columns3",{{"money_ok", type logical}, {"subtotal_ng", Currency.Type}, {"delivery_minutes", Int64.Type}, {"customer_rating", Int64.Type}, {"total_ngn", Currency.Type}, {"delivery_fee_ngn", Currency.Type}, {"discount_ngn", Currency.Type}, {"branch_id", type text}}),
+    #"Added Custom7" = Table.AddColumn(#"Changed Type2", "order_date", each Date.From([order_datetime])),
+    #"Changed Type3" = Table.TransformColumnTypes(#"Added Custom7",{{"order_date", type date}}),
+    #"Replaced Value14" = Table.ReplaceValue(#"Changed Type3","B99","Unknown",Replacer.ReplaceValue,{"branch_id"})
+in
+    #"Replaced Value14"
+==============
+QUERY: order_line
+=============
+let
+    Source = Csv.Document(File.Contents("C:\Users\hp\Downloads\order_lines.csv"),[Delimiter=",", Columns=5, Encoding=65001, QuoteStyle=QuoteStyle.None]),
+    #"Promoted Headers" = Table.PromoteHeaders(Source, [PromoteAllScalars=true]),
+    #"Removed Duplicates" = Table.Distinct(#"Promoted Headers", {"line_id"}),
+    #"Trimmed Text" = Table.TransformColumns(#"Removed Duplicates",{{"item_id", Text.Trim, type text}}),
+    #"Uppercased Text" = Table.TransformColumns(#"Trimmed Text",{{"item_id", Text.Upper, type text}}),
+    #"Replaced Value" = Table.ReplaceValue(#"Uppercased Text","₦","",Replacer.ReplaceValue,{"unit_price_ngn"}),
+    #"Replaced Value1" = Table.ReplaceValue(#"Replaced Value","₦","",Replacer.ReplaceText,{"unit_price_ngn"}),
+    #"Replaced Value2" = Table.ReplaceValue(#"Replaced Value1","N","",Replacer.ReplaceText,{"unit_price_ngn"}),
+    #"Replaced Value3" = Table.ReplaceValue(#"Replaced Value2",",","",Replacer.ReplaceText,{"unit_price_ngn"}),
+    #"Changed Type" = Table.TransformColumnTypes(#"Replaced Value3",{{"unit_price_ngn", Currency.Type}}),
+    #"Merged Queries" = Table.NestedJoin(#"Changed Type", {"order_id"}, orders, {"order_id"}, "orders-item 7", JoinKind.Inner),
+    #"Removed Columns" = Table.RemoveColumns(#"Merged Queries",{"orders-item 7"}),
+    #"Merged Queries1" = Table.NestedJoin(#"Removed Columns", {"item_id"}, menu_items, {"item_id"}, "menu_items", JoinKind.Inner),
+    #"Removed Columns1" = Table.RemoveColumns(#"Merged Queries1",{"menu_items"}),
+    #"Changed Type1" = Table.TransformColumnTypes(#"Removed Columns1",{{"quantity", Int64.Type}}),
+    #"Added Custom" = Table.AddColumn(#"Changed Type1", "quantity_fixed", each if [quantity] <= 0 or [quantity] > 20 then null else [quantity]),
+    #"Removed Columns2" = Table.RemoveColumns(#"Added Custom",{"quantity"}),
+    #"Renamed Columns" = Table.RenameColumns(#"Removed Columns2",{{"quantity_fixed", "quantity"}}),
+    #"Changed Type2" = Table.TransformColumnTypes(#"Renamed Columns",{{"quantity", Int64.Type}})
+in
+    #"Changed Type2"
+
+============
+QUERY: branches
+============
+let
+    Source = Csv.Document(File.Contents("C:\Users\hp\Downloads\branches.csv"),[Delimiter=",", Columns=7, Encoding=1252, QuoteStyle=QuoteStyle.None]),
+    #"Promoted Headers" = Table.PromoteHeaders(Source, [PromoteAllScalars=true]),
+    #"Removed Duplicates" = Table.Distinct(#"Promoted Headers", {"branch_id"}),
+    #"Trimmed Text" = Table.TransformColumns(#"Removed Duplicates",{{"state", Text.Trim, type text}}),
+    #"Capitalized Each Word" = Table.TransformColumns(#"Trimmed Text",{{"state", Text.Proper, type text}}),
+    #"Replaced Value" = Table.ReplaceValue(#"Capitalized Each Word","Oyo State","Oyo",Replacer.ReplaceValue,{"state"}),
+    #"Replaced Value1" = Table.ReplaceValue(#"Replaced Value","Lagos State","Lagos",Replacer.ReplaceValue,{"state"}),
+    #"Trimmed Text1" = Table.TransformColumns(#"Replaced Value1",{{"opened_date", Text.Trim, type text}}),
+    #"Replaced Value2" = Table.ReplaceValue(#"Trimmed Text1","Sep 15, 2025","15/09/2025",Replacer.ReplaceValue,{"opened_date"}),
+    #"Replaced Value3" = Table.ReplaceValue(#"Replaced Value2","Jan 18, 2025","18/01/2025",Replacer.ReplaceValue,{"opened_date"}),
+    #"Replaced Value4" = Table.ReplaceValue(#"Replaced Value3","Sep 12, 2024","12/09/2024",Replacer.ReplaceValue,{"opened_date"}),
+    #"Replaced Value5" = Table.ReplaceValue(#"Replaced Value4","Nov 02, 2023","02/11/2023",Replacer.ReplaceValue,{"opened_date"}),
+    #"Changed Type with Locale" = Table.TransformColumnTypes(#"Replaced Value5", {{"opened_date", type date}}, "en-GB"),
+    #"Trimmed Text2" = Table.TransformColumns(#"Changed Type with Locale",{{"chowdeck_enabled", Text.Trim, type text}}),
+    #"Capitalized Each Word1" = Table.TransformColumns(#"Trimmed Text2",{{"chowdeck_enabled", Text.Proper, type text}}),
+    #"Replaced Value6" = Table.ReplaceValue(#"Capitalized Each Word1","N","No",Replacer.ReplaceValue,{"chowdeck_enabled"}),
+    #"Replaced Value7" = Table.ReplaceValue(#"Replaced Value6","Y","Yes",Replacer.ReplaceValue,{"chowdeck_enabled"}),
+    #"Changed Type" = Table.TransformColumnTypes(#"Replaced Value7",{{"seats", Int64.Type}}),
+    #"Appended Query" = Table.Combine({#"Changed Type", unknown_branch})
+in
+    #"Appended Query"
+
+============
+QUERY :menu_items
+===========
+let
+    Source = Csv.Document(File.Contents("C:\Users\hp\Downloads\menu_items.csv"),[Delimiter=",", Columns=6, Encoding=65001, QuoteStyle=QuoteStyle.None]),
+    #"Promoted Headers" = Table.PromoteHeaders(Source, [PromoteAllScalars=true]),
+    #"Removed Duplicates" = Table.Distinct(#"Promoted Headers", {"item_id"}),
+    #"Trimmed Text" = Table.TransformColumns(#"Removed Duplicates",{{"category", Text.Trim, type text}}),
+    #"Capitalized Each Word" = Table.TransformColumns(#"Trimmed Text",{{"category", Text.Proper, type text}}),
+    #"Replaced Value" = Table.ReplaceValue(#"Capitalized Each Word","Rice And Mains","Rice & Mains",Replacer.ReplaceValue,{"category"}),
+    #"Replaced Value1" = Table.ReplaceValue(#"Replaced Value","₦25,000","25000",Replacer.ReplaceValue,{"price_ngn"}),
+    #"Replaced Value2" = Table.ReplaceValue(#"Replaced Value1","₦700","700",Replacer.ReplaceText,{"price_ngn"}),
+    #"Replaced Value3" = Table.ReplaceValue(#"Replaced Value2","₦1,500","1500",Replacer.ReplaceText,{"price_ngn"}),
+    #"Replaced Value4" = Table.ReplaceValue(#"Replaced Value3","₦4,500","4500",Replacer.ReplaceText,{"price_ngn"}),
+    #"Replaced Value5" = Table.ReplaceValue(#"Replaced Value4","₦4,200","4200",Replacer.ReplaceText,{"price_ngn"}),
+    #"Replaced Value6" = Table.ReplaceValue(#"Replaced Value5","₦4,800","4800",Replacer.ReplaceText,{"price_ngn"}),
+    #"Changed Type" = Table.TransformColumnTypes(#"Replaced Value6",{{"price_ngn", Currency.Type}, {"unit_cost_ngn", Currency.Type}})
+in
+    #"Changed Type"
+
+=====================
+QUERY :channels
+=====================
+let
+    Source = Csv.Document(File.Contents("C:\Users\hp\Downloads\channels.csv"),[Delimiter=",", Columns=4, Encoding=1252, QuoteStyle=QuoteStyle.None]),
+    #"Promoted Headers" = Table.PromoteHeaders(Source, [PromoteAllScalars=true]),
+    #"Trimmed Text" = Table.TransformColumns(#"Promoted Headers",{{"commission_pct", Text.Trim, type text}}),
+    #"Replaced Value" = Table.ReplaceValue(#"Trimmed Text","%","",Replacer.ReplaceText,{"commission_pct"}),
+    #"Changed Type" = Table.TransformColumnTypes(#"Replaced Value",{{"commission_pct", type number}}),
+    #"Divided Column" = Table.TransformColumns(#"Changed Type", {{"commission_pct", each _ / 100, type number}}),
+    #"Changed Type1" = Table.TransformColumnTypes(#"Divided Column",{{"commission_pct", Percentage.Type}})
+in
+    #"Changed Type1
